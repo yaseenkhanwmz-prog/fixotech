@@ -1,1 +1,340 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FixOtech Notes</title>
+  <style>
+    :root {
+      --bg: #ffffff;
+      --panel: #f7f8fa;
+      --text: #111827;
+      --muted: #4b5563;
+      --border: #d1d5db;
+      --accent: #0f172a;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    header {
+      border-bottom: 2px solid var(--accent);
+      padding: 18px 20px;
+      background: var(--bg);
+    }
+    header h1 {
+      margin: 0;
+      font-size: 24px;
+    }
+    header .meta {
+      margin-top: 4px;
+      font-size: 14px;
+      color: var(--muted);
+      font-weight: 600;
+    }
+    main {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 20px;
+      display: grid;
+      grid-template-columns: 300px 1fr;
+      gap: 20px;
+    }
+    @media (max-width: 820px) {
+      main { grid-template-columns: 1fr; }
+    }
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    button, .btn-label {
+      border: 1px solid var(--accent);
+      background: var(--accent);
+      color: #fff;
+      padding: 8px 12px;
+      border-radius: 6px;
+      font-size: 13px;
+      cursor: pointer;
+      display: inline-block;
+    }
+    button.secondary, .btn-label.secondary {
+      background: #fff;
+      color: var(--accent);
+    }
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 14px;
+    }
+    .note-item {
+      border: 1px solid var(--border);
+      background: #fff;
+      border-radius: 6px;
+      padding: 10px;
+      margin-bottom: 8px;
+      cursor: pointer;
+    }
+    .note-item.active {
+      border-color: var(--accent);
+      outline: 2px solid var(--accent);
+    }
+    .note-item strong { display: block; font-size: 14px; }
+    .note-item small { color: var(--muted); font-size: 12px; }
+    label {
+      display: block;
+      font-size: 13px;
+      font-weight: 600;
+      margin: 10px 0 4px;
+    }
+    input, select, textarea {
+      width: 100%;
+      padding: 9px 10px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: #fff;
+      color: var(--text);
+      font-size: 14px;
+      font-family: inherit;
+    }
+    textarea { min-height: 240px; resize: vertical; }
+    .row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    @media (max-width: 600px) {
+      .row { grid-template-columns: 1fr; }
+    }
+    .status {
+      margin-top: 10px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>FixOtech Notes</h1>
+    <div class="meta">FixOtech — Muhammad Yaseen | Shop B-1, Basement 1, United Center, Saddar, Karachi</div>
+  </header>
 
+  <main>
+    <section class="panel">
+      <div class="toolbar">
+        <button id="newBtn" type="button">+ New Note</button>
+        <button id="exportBtn" class="secondary" type="button">Export JSON</button>
+        <label class="btn-label secondary" for="importFile">Import JSON</label>
+        <input id="importFile" type="file" accept=".json,application/json" style="display:none" />
+      </div>
+      <div id="noteList"></div>
+    </section>
+
+    <section class="panel">
+      <label for="titleInput">Title</label>
+      <input id="titleInput" type="text" placeholder="Note title" />
+
+      <div class="row">
+        <div>
+          <label for="levelInput">Level</label>
+          <input id="levelInput" type="text" placeholder="e.g. Level 3 Master Chip Level (2 Months)" />
+        </div>
+        <div>
+          <label for="tagInput">Tag</label>
+          <input id="tagInput" type="text" placeholder="e.g. Cold Testing" />
+        </div>
+      </div>
+
+      <label for="bodyInput">Notes Body</label>
+      <textarea id="bodyInput" placeholder="Write diagnostics, Resistor checks, GR values..."></textarea>
+
+      <div class="toolbar" style="margin-top:12px;">
+        <button id="saveBtn" type="button">Save Note</button>
+        <button id="deleteBtn" class="secondary" type="button">Delete Note</button>
+      </div>
+      <div id="status" class="status">Ready.</div>
+    </section>
+  </main>
+
+  <script>
+    const STORAGE_KEY = "fixotech_notes_app_v1";
+
+    const DEFAULT_DATA = {
+      app: "FixOtech Notes",
+      exportedAt: "2026-12-26T08:32:00.553Z",
+      notes: [
+        {
+          id: "sample-vph-pwr-01",
+          title: "Cold Testing - VPH_PWR Line (Shorting & GR Value)",
+          level: "Level 3 Master Chip Level (2 Months)",
+          tag: "Cold Testing",
+          date: "Dec 26, 2026",
+          updatedAt: 1798273866636,
+          image: "",
+          body:
+            "Objective: Identify primary power line (VPH_PWR / VSYS) shorting or leakage before applying DC power supply.\n\n" +
+            "1. Multimeter Setup:\n" +
+            "- Set digital multimeter to Diode Mode (Buzzer).\n" +
+            "- Red probe (+) on Ground (GND / shielding).\n" +
+            "- Black probe (-) on VPH_PWR test coil near Charging IC (PMI / BQ / SGM series).\n\n" +
+            "2. Normal Reading (GR Value):\n" +
+            "- Healthy board reading: 0.250 to 0.450 (250 - 450 mV).\n" +
+            "- 0.000 - 0.010 with continuous beep -> FULL SHORT.\n" +
+            "- 0.050 - 0.180 -> HALF SHORT / LEAKAGE.\n\n" +
+            "3. Fast Troubleshooting Steps:\n" +
+            "- Check main filter capacitors and series Resistor components around Charging IC, PMIC, Audio PA, and Network PA (2G/4G/5G).\n" +
+            "- Use 4.0V / 2A current-limited DC power supply with Rosin / Thermal Camera to locate the heating component.\n" +
+            "- Never inject higher than 4.2V on the VPH_PWR line to protect sensitive ICs and CPU."
+        }
+      ],
+      logoSettings: {
+        customLogoBase64: "",
+        watermarkOpacity: 6,
+        replaceHeaderLogo: true
+      }
+    };
+
+    let state = loadState();
+    let activeId = state.notes[0]?.id || null;
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed.notes)) return parsed;
+        }
+      } catch (_) {}
+      return structuredClone ? structuredClone(DEFAULT_DATA) : JSON.parse(JSON.stringify(DEFAULT_DATA));
+    }
+
+    function saveState(msg = "Saved.") {
+      state.exportedAt = new Date().toISOString();
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      document.getElementById("status").textContent = msg;
+      renderList();
+    }
+
+    function renderList() {
+      const list = document.getElementById("noteList");
+      list.innerHTML = "";
+      state.notes.forEach((n) => {
+        const div = document.createElement("div");
+        div.className = "note-item" + (n.id === activeId ? " active" : "");
+        div.innerHTML = `<strong>${escapeHtml(n.title || "Untitled")}</strong><small>${escapeHtml(n.tag || "Note")} • ${escapeHtml(n.date || "")}</small>`;
+        div.onclick = () => {
+          activeId = n.id;
+          loadEditor();
+          renderList();
+        };
+        list.appendChild(div);
+      });
+    }
+
+    function loadEditor() {
+      const note = state.notes.find((n) => n.id === activeId);
+      document.getElementById("titleInput").value = note?.title || "";
+      document.getElementById("levelInput").value = note?.level || "";
+      document.getElementById("tagInput").value = note?.tag || "";
+      document.getElementById("bodyInput").value = note?.body || "";
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, (m) => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[m]));
+    }
+
+    document.getElementById("newBtn").onclick = () => {
+      const id = "note-" + Date.now();
+      const note = {
+        id,
+        title: "New Diagnostic Note",
+        level: "Level 3 Master Chip Level (2 Months)",
+        tag: "Diagnostics",
+        date: new Date().toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }),
+        updatedAt: Date.now(),
+        image: "",
+        body: ""
+      };
+      state.notes.unshift(note);
+      activeId = id;
+      loadEditor();
+      saveState("New note created.");
+    };
+
+    document.getElementById("saveBtn").onclick = () => {
+      const title = document.getElementById("titleInput").value.trim() || "Untitled";
+      const level = document.getElementById("levelInput").value.trim();
+      const tag = document.getElementById("tagInput").value.trim();
+      const body = document.getElementById("bodyInput").value;
+
+      let note = state.notes.find((n) => n.id === activeId);
+      if (!note) {
+        note = { id: "note-" + Date.now(), image: "" };
+        state.notes.unshift(note);
+        activeId = note.id;
+      }
+      note.title = title;
+      note.level = level;
+      note.tag = tag;
+      note.body = body;
+      note.updatedAt = Date.now();
+      note.date = new Date().toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+      saveState("Note saved.");
+    };
+
+    document.getElementById("deleteBtn").onclick = () => {
+      if (!activeId) return;
+      state.notes = state.notes.filter((n) => n.id !== activeId);
+      activeId = state.notes[0]?.id || null;
+      loadEditor();
+      saveState("Note deleted.");
+    };
+
+    document.getElementById("exportBtn").onclick = () => {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "fixotech-notes-backup.json";
+      a.click();
+      URL.revokeObjectURL(url);
+      document.getElementById("status").textContent = "JSON backup exported.";
+    };
+
+    document.getElementById("importFile").onchange = (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const imported = JSON.parse(String(reader.result || "{}"));
+          if (!Array.isArray(imported.notes)) throw new Error("Invalid format");
+          state = {
+            app: imported.app || "FixOtech Notes",
+            exportedAt: imported.exportedAt || new Date().toISOString(),
+            notes: imported.notes,
+            logoSettings: imported.logoSettings || DEFAULT_DATA.logoSettings
+          };
+          activeId = state.notes[0]?.id || null;
+          loadEditor();
+          saveState(`Imported ${state.notes.length} note(s).`);
+        } catch (err) {
+          document.getElementById("status").textContent = "Import failed: " + err.message;
+        }
+      };
+      reader.readAsText(file);
+    };
+
+    loadEditor();
+    renderList();
+  </script>
+</body>
+</html>
